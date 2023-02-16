@@ -90,7 +90,7 @@ export function toData<T extends TermType>( t: T ): ( term: Term<ToPType<T>> ) =
         const fstT = elemsT[1];
         const sndT = elemsT[2];
         return (( term: Term<any> ) => {
-            pMapToData.$(
+            return pMapToData.$(
                 pmap( elemsT, pair( data, data ) )
                 .$(
                     _pair => 
@@ -100,7 +100,7 @@ export function toData<T extends TermType>( t: T ): ( term: Term<ToPType<T>> ) =
                 )
                 .$( term )
             )
-        }) as any;
+        });
     };
     
     if(
@@ -121,12 +121,12 @@ export function toData<T extends TermType>( t: T ): ( term: Term<ToPType<T>> ) =
     {
         const elemsT = t[1] as PairT<TermType,TermType>;
         return (( term: Term<any> ) => {
-            pMapToData.$(
+            return pMapToData.$(
                 pmap( elemsT, pair( data, data ) )
                 .$( ptoData( elemsT ) as any )
                 .$( term )
             )
-        }) as any;
+        });
     };
 
     if(
@@ -207,9 +207,7 @@ export function ptoData<T extends TermType>( t: T ): TermFn<[ ToPType<T> ], PDat
                 .$(
                     _pair => 
                         ppairData
-                        // @ts-ignore Type instantiation is excessively deep and possibly infinite
                         .$( toData( fstT )( _pair.fst ) )
-                        // @ts-ignore Type instantiation is excessively deep and possibly infinite
                         .$( toData( sndT )( _pair.snd ) )
                 )
                 .$( term as any )

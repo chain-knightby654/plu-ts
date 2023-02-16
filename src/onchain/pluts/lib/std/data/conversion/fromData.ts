@@ -1,15 +1,16 @@
+import { UtilityTermOf } from "../../..";
 import { PType } from "../../../../PType";
 import { PData } from "../../../../PTypes";
 import { TermFn } from "../../../../PTypes/PFn/PFn";
 import { Term } from "../../../../Term";
-import { ListT, PairT, PrimType, asData, bool, lam, list, pair, tyVar, unit } from "../../../../type_system";
+import { PairT, PrimType, asData, bool, lam, list, pair, tyVar, unit } from "../../../../type_system";
 import { TermType, bs, data, int, str } from "../../../../type_system";
 import { isTaggedAsAlias } from "../../../../type_system/kinds/isTaggedAsAlias";
 import { ToPType } from "../../../../type_system/ts-pluts-conversion";
 import { typeExtends } from "../../../../type_system/typeExtends";
 import { unwrapAlias } from "../../../../type_system/unwrapAlias";
-import { pListToData, pMapToData, pdecodeUtf8, punBData, punIData, punListData, punMapData } from "../../../builtins";
 import { ppairData } from "../../../builtins/ppairData";
+import { pdecodeUtf8 } from "../../../builtins/str";
 import { papp } from "../../../papp";
 import { phoist } from "../../../phoist";
 import { plam } from "../../../plam";
@@ -17,8 +18,9 @@ import { plet } from "../../../plet";
 import { punsafeConvertType } from "../../../punsafeConvertType";
 import { pBoolFromData } from "../../bool";
 import { pcompose } from "../../combinators";
-import { pmap } from "../../list";
 import { pUnitFromData } from "../../unit";
+import { punBData, punIData, punListData, punMapData } from "../../../builtins/data";
+
 
 const pStrFromData =
     phoist(
@@ -42,18 +44,18 @@ const pPairFromData =
         )
     );
 
-export function fromData<T extends TermType>( t: T ): ( term: Term<PData> ) => Term<ToPType<T>>
+export function fromData<T extends TermType>( t: T ): ( term: Term<PData> ) => UtilityTermOf<ToPType<T>>
 {
     if( isTaggedAsAlias( t ) ) return fromData( unwrapAlias( t ) ) as any;
 
-    // unwera asData before `t extends data`
+    // unwrap asData before `t extends data`
     if( t[0] === PrimType.AsData ) t = t[1] as T;
     
     if( typeExtends( t, data ) ) 
         return (( term: Term<PType> ) =>
             punsafeConvertType( term, t as any )) as any;
 
-    function applyToTerm( termFunc: Term<any> ): ( term: Term<PData> ) => Term<ToPType<T>>
+    function applyToTerm( termFunc: Term<any> ): ( term: Term<PData> ) => UtilityTermOf<ToPType<T>>
     {
         return ( term ) => papp( termFunc, term );
     }
