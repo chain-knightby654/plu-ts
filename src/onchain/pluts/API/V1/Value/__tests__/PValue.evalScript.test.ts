@@ -1,10 +1,13 @@
+import { DataI } from "../../../../../../types/Data/DataI";
 import { Machine } from "../../../../../CEK";
 import { showUPLC } from "../../../../../UPLC/UPLCTerm";
 import { UPLCConst } from "../../../../../UPLC/UPLCTerms/UPLCConst";
-import { pmatch } from "../../../../PTypes";
-import { PMaybe, pByteString, pInt, pPair, pdelay, pfn, phoist, pif, precursiveList, toData } from "../../../../lib";
+import { PData, PInt, pmatch } from "../../../../PTypes";
+import { Term } from "../../../../Term";
+import { PMaybe, pBool, pByteString, pData, pDataI, pInt, pPair, pdelay, pfn, phoist, pif, precursiveList, toData } from "../../../../lib";
 import { pList } from "../../../../lib/std/list/const";
-import { bs, fn, int, list } from "../../../../type_system/types";
+import { termTypeToString } from "../../../../type_system";
+import { asData, bs, fn, int, list } from "../../../../type_system/types";
 import { PCurrencySymbol } from "../PCurrencySymbol";
 import { PTokenName } from "../PTokenName";
 import { PAssetsEntryT, PValue, PValueEntryT } from "../PValue";
@@ -71,32 +74,31 @@ describe("Machine.evalSimple( PValue )", () => {
     })
 
 });
-
 const pvalueOf = phoist(
     pfn([
         PValue.type,
         bs,
         bs
-    ],  int)
+    ],  asData( int ))
     (( value, currSym, tokenName ) =>
         pmatch(
             value.find( entry => 
                 entry.fst.eq( currSym )
             )
         )
-        .onJust( _ => _.extract("val").in( ({ val: policyEntry }) => {
-
-            return pmatch(
-                policyEntry.snd.find( entry =>
-                    entry.fst.eq( tokenName )
+        .onJust( _ => _.extract("val").in( ({ val: policyEntry }) => 
+            
+            pmatch(
+                policyEntry.snd.find( assetEntry => 
+                    assetEntry.fst.eq( tokenName )
                 )
             )
             .onJust( _ => _.extract("val").in(({ val: entry }) =>
                 entry.snd 
             ))
-            .onNothing( _ => pInt( 0 ) )
-        }))
-        .onNothing( _ => pInt( 0 ) )
+            .onNothing( _ => pDataI( 0 ) as any )
+        ))
+        .onNothing( _ => pDataI( 0 ) as any )
     )
 );
 
@@ -146,8 +148,10 @@ describe("pvalueOf", () => {
 
     test("non exsistent coin", () => {
 
-        const expected = Machine.evalSimple( pInt(0) );
-        const received = Machine.evalSimple( pvalueOf.$( oneEntryValue ).$("").$("") );
+        const expected = Machine.evalSimple( pDataI(0) );
+        const { result: received, budgetSpent: exBudget } = Machine.eval( pvalueOf.$( oneEntryValue ).$("").$("") );
+        const _expected = Machine.evalSimple( pInt(0) );
+        const { result: _received, budgetSpent } = Machine.eval( pvalueOfBetter.$( oneEntryValue ).$("" as any).$("" as any) );
 
         expect(
             received
@@ -159,8 +163,8 @@ describe("pvalueOf", () => {
 
     test("policy present but not token", () => {
 
-        const expected = Machine.evalSimple( pInt(0) );
-        const received = Machine.evalSimple( pvalueOf.$( oneEntryValue ).$( currSym as any ).$("") );
+        const expected = Machine.evalSimple( pDataI(0) );
+        const received = Machine.evalSimple( pvalueOf.$( oneEntryValue ).$( currSym as any ).$("abc") );
 
         expect(
             received
@@ -170,24 +174,33 @@ describe("pvalueOf", () => {
 
     });
 
-    test.only("policy present but not token", () => {
+    test("token present", () => {
 
         const term = pvalueOf.$( oneEntryValue ).$( currSym as any ).$( tn as any );
 
-        const expected = Machine.evalSimple( pInt(1_000_000) );
+        const expected = Machine.evalSimple( pDataI( 1_000_000 ) );
         const received = Machine.evalSimple( term );
-
-        console.log( received );
-        console.log(
-            showUPLC(
-                term.toUPLC(0)
-            )
-        );
 
         expect(
             received
         ).toEqual(
             expected
+        );
+
+        expect(
+            term.type
+        )
+        .toEqual( asData( int ) )
+
+        // `asData( int )` threadted as `int`
+        expect(
+            Machine.evalSimple(
+                pInt(1_000_000).eq( term as any )
+            )
+        ).toEqual(
+            Machine.evalSimple(
+                pBool( true )
+            )
         );
 
     });
