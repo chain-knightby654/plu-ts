@@ -1,8 +1,8 @@
-import { Builtin } from "../../../UPLC/UPLCTerms/Builtin";
-import { TermFn, PList } from "../../PTypes";
-import { Term } from "../../Term";
-import { TermType, ToPType, fn, list } from "../../type_system";
-import { addApplications } from "./addApplications";
+import { Builtin } from "../../../../UPLC/UPLCTerms/Builtin";
+import { TermFn, PList } from "../../../PTypes";
+import { Term } from "../../../Term";
+import { TermType, ToPType, fn, list } from "../../../type_system";
+import { addApplications } from "../addApplications";
 
 
 export function pprepend<ListElemT extends TermType>( listElemType: ListElemT )

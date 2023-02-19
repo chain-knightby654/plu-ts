@@ -1,22 +1,23 @@
-import { Data, isData } from "../../../../../types/Data/Data";
-import JsRuntime from "../../../../../utils/JsRuntime";
-import { Machine } from "../../../../CEK";
-import { UPLCTerm, showUPLC } from "../../../../UPLC/UPLCTerm";
-import { UPLCConst } from "../../../../UPLC/UPLCTerms/UPLCConst";
-import { constT } from "../../../../UPLC/UPLCTerms/UPLCConst/ConstType";
-import { PList, PData } from "../../../PTypes";
-import { Term } from "../../../Term";
-import { ToPType, isWellFormedType } from "../../../type_system";
-import { termTyToConstTy } from "../../../type_system/termTyToConstTy";
-import { typeExtends } from "../../../type_system/typeExtends";
-import { PrimType, TermType, data, list, pair } from "../../../type_system/types";
-import { pnilData, pnilPairData } from "../../builtins/data";
-import { pprepend } from "../../builtins/pprepend";
-import { punsafeConvertType } from "../../punsafeConvertType";
-import { TermList, addPListMethods } from "../UtilityTerms";
+import { Data, isData } from "../../../../../../types/Data/Data";
+import JsRuntime from "../../../../../../utils/JsRuntime";
+import { Machine } from "../../../../../CEK";
+import { UPLCTerm, showUPLC } from "../../../../../UPLC/UPLCTerm";
+import { UPLCConst } from "../../../../../UPLC/UPLCTerms/UPLCConst";
+import { constT } from "../../../../../UPLC/UPLCTerms/UPLCConst/ConstType";
+import { PList, PData } from "../../../../PTypes";
+import { Term } from "../../../../Term";
+import { ToPType, isWellFormedType, termTypeToString } from "../../../../type_system";
+import { termTyToConstTy } from "../../../../type_system/termTyToConstTy";
+import { typeExtends } from "../../../../type_system/typeExtends";
+import { PrimType, TermType, data, list, pair } from "../../../../type_system/types";
+import { pnilData, pnilPairData } from "../../../builtins/data";
+import { pprepend } from "../../../builtins/pprepend";
+import { punsafeConvertType } from "../../../punsafeConvertType";
+import { TermList, addPListMethods } from "../../UtilityTerms";
+import { _papp } from "../../data/conversion/minimal_common";
 
 
-function assertValidListType( elemsT: TermType ): void
+export function assertValidListType( elemsT: TermType ): void
 {
     JsRuntime.assert(
         isWellFormedType( elemsT ) &&
@@ -80,7 +81,6 @@ export function pconstList<ElemsT extends TermType>( elemsT: ElemsT ): ( elems: 
                     ( 
                         elems.map(
                             el => {
-                                console.log( el );
                                 let res: UPLCTerm = (Machine.evalSimple(
                                     el.toUPLC(dbn)
                                 ));
@@ -107,6 +107,7 @@ export function pconstList<ElemsT extends TermType>( elemsT: ElemsT ): ( elems: 
 export function pList<ElemsT extends TermType>( elemsT: ElemsT ): ( elems: Term<ToPType<ElemsT>>[] ) => TermList<ToPType<ElemsT>>
 {
     return ( elems: Term<ToPType<ElemsT>>[] ): TermList<ToPType<ElemsT>> => {
+
         JsRuntime.assert(
             Array.isArray( elems ) && elems.every(
                 el => 
@@ -153,12 +154,16 @@ export function pList<ElemsT extends TermType>( elemsT: ElemsT ): ( elems: Term<
         for( let i = elems.length - nConstantFromEnd - 1; i >= 0; i-- )
         {
             plist =
-                pprepend( elemsT )
-                .$( elems[i] )
-                .$( plist );
+                _papp(
+                    _papp(
+                        pprepend( elemsT ),
+                        elems[i]
+                    ),
+                    plist
+                ) as any
         }
 
-        return plist;
+        return addPListMethods( plist );
     }
 }
 

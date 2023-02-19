@@ -1,11 +1,12 @@
-import { TermFn, PLam, PList, PDelayed } from "../../../PTypes";
-import { TermType, ToPType, lam, list, fn, delayed } from "../../../type_system";
-import { papp } from "../../papp";
-import { pfn } from "../../pfn";
-import { phoist } from "../../phoist";
-import { plet } from "../../plet";
-import { precursive } from "../../precursive";
-import { pmatchList } from "./pmatchList";
+import { TermFn, PLam, PList, PDelayed } from "../../../../PTypes";
+import { TermType, ToPType, lam, list, fn, delayed } from "../../../../type_system";
+import { papp } from "../../../papp";
+import { pfn } from "../../../pfn";
+import { phoist } from "../../../phoist";
+import { plet } from "../../../plet";
+import { precursive } from "../../../precursive";
+import { _papp } from "../../data/conversion/minimal_common";
+import { pmatchList } from "../pmatchList";
 
 
 export function precursiveList<ReturnT  extends TermType, ElemtsT extends TermType>( returnT: ReturnT, elemsT: ElemtsT )
@@ -50,20 +51,22 @@ export function precursiveList<ReturnT  extends TermType, ElemtsT extends TermTy
                         matchCons
                     )
                 ).in( finalSelf =>
-                    pmatchList( returnT, elemsT )
-                    .$(
-                        papp(
-                            matchNil,
-                            finalSelf as any
+                    _papp(
+                        pmatchList( returnT, elemsT )
+                        .$(
+                            papp(
+                                matchNil,
+                                finalSelf as any
+                            )
                         )
-                    )
-                    .$(
-                        papp(
-                            matchCons,
-                            finalSelf as any
-                        ) as any
-                    )
-                    .$( lst )
+                        .$(
+                            papp(
+                                matchCons,
+                                finalSelf as any
+                            ) as any
+                        ),
+                        lst
+                    ) as any
                 ) as any
             )
         )

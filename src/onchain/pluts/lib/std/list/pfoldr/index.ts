@@ -1,11 +1,11 @@
-import { TermFn, PFn, PList } from "../../../PTypes";
-import { TermType, ToPType, lam, list, fn, delayed } from "../../../type_system";
-import { papp } from "../../papp";
-import { pdelay } from "../../pdelay";
-import { pfn } from "../../pfn";
-import { phoist } from "../../phoist";
-import { plam } from "../../plam";
-import { precursiveList } from "./precursiveList";
+import { TermFn, PFn, PList } from "../../../../PTypes";
+import { TermType, ToPType, lam, list, fn, delayed } from "../../../../type_system";
+import { papp } from "../../../papp";
+import { pdelay } from "../../../pdelay";
+import { pfn } from "../../../pfn";
+import { phoist } from "../../../phoist";
+import { plam } from "../../../plam";
+import { precursiveList } from "../precursiveList/index.ts";
 
 export function pfoldr<ElemsT extends TermType, ResultT extends TermType>( elemsT: ElemsT, resultT: ResultT )
 : TermFn<[
