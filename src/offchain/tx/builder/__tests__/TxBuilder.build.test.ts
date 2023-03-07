@@ -3,7 +3,6 @@ import { CborBytes } from "../../../../cbor/CborObj/CborBytes"
 import { V2, data, pfn, pmakeUnit, unit } from "../../../../onchain"
 import { compile } from "../../../../onchain/pluts/Script/compile"
 import { DataConstr } from "../../../../types/Data/DataConstr"
-import Debug from "../../../../utils/Debug"
 import { PaymentCredentials } from "../../../credentials/PaymentCredentials"
 import { PubKeyHash } from "../../../credentials/PubKeyHash"
 import { Address } from "../../../ledger/Address"
@@ -44,9 +43,9 @@ const succeedScript = new Script(
                     )
                     
                 )
-            ).asBytes
+            ).toBuffer()
         )
-    ).asBytes
+    ).toBuffer()
 );
 
 const succeedScriptAddr = new Address(
@@ -57,11 +56,11 @@ const succeedScriptAddr = new Address(
     )
 ) 
 
-describe.skip("TxBuilder.buildSync", () => {
+describe("TxBuilder.build", () => {
 
-    test("simple pub key input", () => {
+    test("simple pub key input", async () => {
 
-        const tx = txBuilder.buildSync({
+        const tx = await txBuilder.build({
             inputs: [
                 {
                     utxo: new UTxO({
@@ -85,33 +84,35 @@ describe.skip("TxBuilder.buildSync", () => {
 
     describe("simple spend script", () => {
 
-        test("fails on missing script", () => {
+        test("fails on missing script", async () => {
 
-            expect(
-                () => txBuilder.buildSync({
-                    inputs: [
-                        {
-                            utxo: new UTxO({
-                                utxoRef: {
-                                    id: "ff".repeat(32),
-                                    index: 0
-                                },
-                                resolved: {
-                                    address: succeedScriptAddr,
-                                    value: Value.lovelaces( 10_000_000 )
-                                }
-                            })
-                        }
-                    ],
-                    changeAddress: pkAddr
-                })
-            ).toThrow()
+            let rejected = false;
+
+            await txBuilder.build({
+                inputs: [
+                    {
+                        utxo: new UTxO({
+                            utxoRef: {
+                                id: "ff".repeat(32),
+                                index: 0
+                            },
+                            resolved: {
+                                address: succeedScriptAddr,
+                                value: Value.lovelaces( 10_000_000 )
+                            }
+                        })
+                    }
+                ],
+                changeAddress: pkAddr
+            }).catch( _ => rejected = true )
+
+            expect( rejected ).toBe( true );
     
         });
 
-        test("script included in transaction", () => {
+        test("script included in transaction", async () => {
 
-            const tx = txBuilder.buildSync({
+            const tx = await txBuilder.build({
                 inputs: [
                     {
                         utxo: new UTxO({
@@ -137,9 +138,9 @@ describe.skip("TxBuilder.buildSync", () => {
 
         });
 
-        test("script included in transaction as reference script", () => {
+        test("script included in transaction as reference script", async () => {
 
-            const tx = txBuilder.buildSync({
+            const tx = await txBuilder.build({
                 inputs: [
                     {
                         utxo: new UTxO({
@@ -173,81 +174,76 @@ describe.skip("TxBuilder.buildSync", () => {
                 changeAddress: pkAddr
             });
 
-            Debug.log(
-                JSON.stringify(
-                    tx.toJson(),
-                    undefined,
-                    2
-                )
-            );
-
         });
 
-        test("inline datum specified but none present", () => {
+        test("inline datum specified but none present", async () => {
 
+            let rejected = false;
             // script in transaciton
-            expect( () => 
-                txBuilder.buildSync({
-                    inputs: [
-                        {
-                            utxo: new UTxO({
-                                utxoRef: {
-                                    id: "ff".repeat(32),
-                                    index: 0
-                                },
-                                resolved: {
-                                    address: succeedScriptAddr,
-                                    value: Value.lovelaces( 10_000_000 ),
-                                    // datum: new DataConstr( 0, [] )
-                                }
-                            }),
-                            inputScript: {
-                                script: succeedScript,
-                                datum: "inline",
-                                redeemer: new DataConstr( 0, [] )
+            await txBuilder.build({
+                inputs: [
+                    {
+                        utxo: new UTxO({
+                            utxoRef: {
+                                id: "ff".repeat(32),
+                                index: 0
+                            },
+                            resolved: {
+                                address: succeedScriptAddr,
+                                value: Value.lovelaces( 10_000_000 ),
+                                // datum: new DataConstr( 0, [] )
                             }
+                        }),
+                        inputScript: {
+                            script: succeedScript,
+                            datum: "inline",
+                            redeemer: new DataConstr( 0, [] )
                         }
-                    ],
-                    changeAddress: pkAddr
-                })
-            ).toThrow()
+                    }
+                ],
+                changeAddress: pkAddr
+            }).catch( _ => rejected = true )
+
+            expect( rejected ).toBe( true );
+
+            rejected = false;
 
             // reference script
-            expect( () => 
-                txBuilder.buildSync({
-                    inputs: [
-                        {
-                            utxo: new UTxO({
+            await txBuilder.build({
+                inputs: [
+                    {
+                        utxo: new UTxO({
+                            utxoRef: {
+                                id: "ff".repeat(32),
+                                index: 0
+                            },
+                            resolved: {
+                                address: succeedScriptAddr,
+                                value: Value.lovelaces( 10_000_000 ),
+                                // datum: new DataConstr( 0, [] )
+                            }
+                        }),
+                        referenceScriptV2: {
+                            datum: "inline",
+                            redeemer: new DataConstr( 0, [] ),
+                            refUtxo: new UTxO({
                                 utxoRef: {
                                     id: "ff".repeat(32),
                                     index: 0
                                 },
                                 resolved: {
-                                    address: succeedScriptAddr,
-                                    value: Value.lovelaces( 10_000_000 ),
-                                    // datum: new DataConstr( 0, [] )
+                                    address: pkAddr,                // doesn't matter
+                                    value: Value.lovelaces( 0 ),   // doesn't matter
+                                    refScript: succeedScript
                                 }
-                            }),
-                            referenceScriptV2: {
-                                datum: "inline",
-                                redeemer: new DataConstr( 0, [] ),
-                                refUtxo: new UTxO({
-                                    utxoRef: {
-                                        id: "ff".repeat(32),
-                                        index: 0
-                                    },
-                                    resolved: {
-                                        address: pkAddr,                // doesn't matter
-                                        value: Value.lovelaces( 0 ),   // doesn't matter
-                                        refScript: succeedScript
-                                    }
-                                })
-                            }
+                            })
                         }
-                    ],
-                    changeAddress: pkAddr
-                })
-            ).toThrow()
+                    }
+                ],
+                changeAddress: pkAddr
+            }).catch( _ => rejected = true )
+
+            expect( rejected ).toBe( true );
 
         });
 
