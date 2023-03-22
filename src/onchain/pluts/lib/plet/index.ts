@@ -7,6 +7,7 @@ import { Term } from "../../Term";
 import { PrimType } from "../../type_system/types";
 import { UtilityTermOf, addUtilityForType } from "../addUtilityForType";
 import { _fromData } from "../std/data/conversion/fromData_minimal";
+import { showIR } from "../../../IR/utils/showIR";
 
 export type LettedTerm<PVarT extends PType> = UtilityTermOf<PVarT> & {
     /**
@@ -33,12 +34,17 @@ export function plet<PVarT extends PType, SomeExtension extends object>( varValu
 
     const letted = new Term(
         type,
-        dbn =>
-            new IRLetted(
+        dbn => {
+
+            console.log("instantiating lettted ad dbn: " + dbn.toString() );
+            const val = varValue.toIR( dbn );
+            console.log( showIR(val) ); 
+            return new IRLetted(
                 Number( dbn ),
-                varValue.toIR( dbn )
-            )
-    );
+                val
+            );
+        }
+);
     
     const continuation = <PExprResult extends PType>( expr: (value: TermPVar) => Term<PExprResult> ): Term<PExprResult> => {
 
