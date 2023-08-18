@@ -4,7 +4,7 @@ import { PAsData, PPair } from "../../../PTypes";
 import { Term } from "../../../Term";
 import { isWellFormedType, typeExtends, unwrapAlias } from "../../../type_system";
 import { tyVar, pair, TermType, PrimType } from "../../../type_system/types";
-import { UtilityTermOf } from "../../addUtilityForType";
+import { UtilityTermOf } from "./addUtilityForType";
 import { pfstPair, psndPair } from "../../builtins";
 import { plet } from "../../plet";
 
@@ -26,7 +26,7 @@ const getterOnly = {
     enumerable: true
 };
 
-export function addPPairMethods<PFst extends PType, PSnd extends PType>( _pair: Term<PPair<PFst,PSnd>>)
+export function addPPairMethods<PFst extends PType, PSnd extends PType>( _pair: Term<PPair<PFst,PSnd>>): TermPair<PFst,PSnd>
 {
     const pairT = unwrapAlias( _pair.type );
 
